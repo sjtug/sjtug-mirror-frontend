@@ -1,6 +1,7 @@
 export interface Article {
   name: string;
   href: string;
+  external?: boolean;
 }
 
 import type { SiteName } from "@/config";

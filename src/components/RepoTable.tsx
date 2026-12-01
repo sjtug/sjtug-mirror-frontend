@@ -1,8 +1,9 @@
 import { For, Show, createMemo, createSignal, onCleanup, onMount } from "solid-js";
 import { format, type TDate } from "timeago.js";
-import { HIDDEN, MIRRORZ_HELP, MIRRORZ_HELP_URL } from "@/config";
+import { HIDDEN } from "@/config";
+import { getMirrorzHelpUrl } from "@/lib/docs";
 import { jsonFetcher } from "@/lib/fetch";
-import type { ArticleMap, } from "@/lib/serverData";
+import type { ArticleMap } from "@/lib/serverData";
 import type { Repo, RepoSummary, WorkerOutcome } from "@/types";
 import { CheckIcon, CloseIcon, HelpCircleIcon, SearchIcon, SpinnerIcon } from "@/components/icons";
 
@@ -175,17 +176,17 @@ const RepoTable = (props: RepoTableProps) => {
   });
 
   const filteredRepos = createMemo(() => {
-    const keyword = search().trim();
+    const keyword = search().trim().toLowerCase();
     if (!keyword) {
       return repos();
     }
-    return repos().filter(([name]) => name.includes(keyword));
+    return repos().filter(([name]) => name.toLowerCase().includes(keyword));
   });
 
   return (
     <section class="panel">
-      <div class="row-between">
-        <p class="text-title">镜像列表</p>
+      <h2 class="sr-only">镜像列表</h2>
+      <div class="repo-toolbar">
         <div class="search-wrapper">
           <div class="search-icon">
             <SearchIcon />
@@ -196,7 +197,7 @@ const RepoTable = (props: RepoTableProps) => {
             }}
             class="search-input"
             type="search"
-            placeholder="请输入"
+            placeholder="搜索镜像仓库..."
             value={search()}
             onInput={(event) => setSearch(event.currentTarget.value)}
             onKeyDown={(event) => {
@@ -210,6 +211,13 @@ const RepoTable = (props: RepoTableProps) => {
             <kbd>⌘ + {SEARCH_KEY.toUpperCase()}</kbd>
           </div>
         </div>
+        <Show when={!loading() && repos().length > 0}>
+          <span class="repo-count">
+            {search().trim()
+              ? `匹配 ${filteredRepos().length} / ${repos().length} 个镜像`
+              : `共 ${repos().length} 个镜像`}
+          </span>
+        </Show>
       </div>
 
       <Show when={error()}>
@@ -226,7 +234,11 @@ const RepoTable = (props: RepoTableProps) => {
           </div>
         }
       >
-        <table class="repo-table">
+        <Show
+          when={filteredRepos().length > 0}
+          fallback={<p class="repo-empty">未找到匹配的镜像仓库。</p>}
+        >
+          <table class="repo-table">
           <thead>
             <tr>
               <th class="name">名称</th>
@@ -247,7 +259,7 @@ const RepoTable = (props: RepoTableProps) => {
                   ? "未知"
                   : format(parsedDate, "zh_CN", { relativeDate: lastFetch() });
                 const helpHref = props.articleMap[name];
-                const mirrorz = MIRRORZ_HELP[name];
+                const mirrorzHref = getMirrorzHelpUrl(name, repo.server);
 
                 return (
                   <tr
@@ -267,11 +279,11 @@ const RepoTable = (props: RepoTableProps) => {
                               </a>
                             )}
                           </Show>
-                          <Show when={mirrorz}>
-                            {(mirrorzSlug) => (
+                          <Show when={mirrorzHref}>
+                            {(href) => (
                               <a
                                 class="icon-link external"
-                                href={`${MIRRORZ_HELP_URL}${mirrorzSlug()}/?mirror=SJTUG-${repo.server}`}
+                                href={href()}
                                 target="_blank"
                                 rel="noreferrer"
                                 aria-label={`查看 ${name} mirrorz 帮助文档`}
@@ -294,8 +306,9 @@ const RepoTable = (props: RepoTableProps) => {
                 );
               }}
             </For>
-          </tbody>
-        </table>
+            </tbody>
+          </table>
+        </Show>
       </Show>
     </section>
   );

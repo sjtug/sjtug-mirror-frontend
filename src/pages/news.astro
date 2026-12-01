@@ -14,27 +14,36 @@ try {
 }
 ---
 
-<BaseLayout title="镜像站新闻 - 上海交通大学 Linux 用户组 软件源镜像服务">
+<BaseLayout title="新闻 - 上海交通大学 Linux 用户组 软件源镜像服务">
   <div class="container news-page">
-    <h1>镜像站新闻</h1>
+    <h1 class="sr-only">镜像站新闻</h1>
     {
       errorMessage ? (
         <p class="error">加载失败：{errorMessage}</p>
       ) : (
-        items.map((item) => {
-          const locator = newsLocatorFromHref(item.link ?? "");
-          return (
-            <article id={locator} class="news-card">
-              <h2>
-                <a href={`#${locator}`}>{item.title ?? "无题"}</a>
-              </h2>
-              <div class="news-content" set:html={item.content ?? "N/A"} />
-              <p class="news-divider">
-                以上新闻发布于 {new Intl.DateTimeFormat("zh-CN").format(new Date(item.isoDate ?? ""))}
-              </p>
-            </article>
-          );
-        })
+        <div class="news-feed">
+          {items.map((item) => {
+            const locator = newsLocatorFromHref(item.link ?? "");
+            const dateText = new Intl.DateTimeFormat("zh-CN", {
+              year: "numeric",
+              month: "2-digit",
+              day: "2-digit",
+            }).format(new Date(item.isoDate ?? ""));
+            return (
+              <article id={locator} class="news-card">
+                <header class="news-card-header">
+                  <time class="news-date" datetime={item.isoDate}>
+                    {dateText}
+                  </time>
+                  <h2>
+                    <a href={`#${locator}`}>{item.title ?? "无题"}</a>
+                  </h2>
+                </header>
+                <div class="news-content" set:html={item.content ?? "N/A"} />
+              </article>
+            );
+          })}
+        </div>
       )
     }
   </div>
@@ -42,22 +51,43 @@ try {
 
 <style>
 .news-page {
-  margin-top: 2rem;
+  margin-top: 1.75rem;
   margin-bottom: 3rem;
 }
 
-.news-page h1 {
-  margin: 0 0 1.25rem;
-  font-size: clamp(1.8rem, 3.8vw, 2.5rem);
+.news-feed {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+  max-width: 54rem;
 }
 
 .news-card {
-  margin-bottom: 2.25rem;
+  padding-bottom: 2rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.news-card:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.news-card-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.news-date {
+  font-size: var(--font-size-sm);
+  color: var(--color-secondary-text);
+  font-variant-numeric: tabular-nums;
 }
 
 .news-card h2 {
   margin: 0;
-  font-size: clamp(1.35rem, 3vw, 1.8rem);
+  font-size: clamp(1.3rem, 2.6vw, 1.65rem);
+  line-height: 1.4;
 }
 
 .news-card h2 a {
@@ -65,19 +95,12 @@ try {
 }
 
 .news-content {
-  margin-top: 0.8rem;
+  margin-top: 0.85rem;
+  line-height: var(--line-height-lg);
   --color-anchor: var(--color-blue-text);
 }
 
 .news-content a {
   color: var(--color-blue-text);
-}
-
-.news-divider {
-  margin-top: 1rem;
-  color: var(--color-secondary-text);
-  font-size: var(--font-size-md);
-  border-top: 1px solid color-mix(in srgb, var(--color-text) 16%, transparent);
-  padding-top: 0.8rem;
 }
 </style>

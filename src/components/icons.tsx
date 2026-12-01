@@ -35,11 +35,3 @@ export const SearchIcon = (props: IconProps) => (
     <path d="M21 21l-5.2-5.2" />
   </svg>
 );
-
-export const ExternalLinkIcon = (props: IconProps) => (
-  <svg viewBox="0 0 24 24" aria-hidden="true" {...props}>
-    <path d="M14 5h5v5" />
-    <path d="M19 5L10 14" />
-    <path d="M19 13v4a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h4" />
-  </svg>
-);

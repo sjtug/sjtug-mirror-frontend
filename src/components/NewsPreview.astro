@@ -1,5 +1,4 @@
 ---
-import ExternalLink from "@/components/ExternalLink.astro";
 import { newsLocatorFromHref } from "@/lib/serverData";
 import type Parser from "rss-parser";
 
@@ -12,7 +11,7 @@ const { items, errorMessage } = Astro.props;
 ---
 
 <section class="subpanel">
-  <p class="text-title">镜像源新闻</p>
+  <p class="text-title">最新动态</p>
   {
     errorMessage ? (
       <p class="error">加载失败：{errorMessage}</p>
@@ -27,18 +26,24 @@ const { items, errorMessage } = Astro.props;
       </div>
     )
   }
-  <ExternalLink class="text-always-small" href="/news">... 查看更多</ExternalLink>
+  <a class="news-more text-always-small" href="/news">查看全部动态 →</a>
 </section>
 
 <style>
 .news-list {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: 0.4rem;
 }
 
 .news-entry {
   display: flex;
   flex-direction: column;
+}
+
+.news-more {
+  align-self: flex-start;
+  color: var(--color-blue-text);
+  font-weight: 500;
 }
 </style>

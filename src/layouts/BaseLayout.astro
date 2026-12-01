@@ -36,10 +36,8 @@ const {
 
 <style>
 html,
-main,
 body {
   width: 100%;
-  min-height: 100%;
   padding: 0;
   margin: 0;
   background: var(--color-body);
@@ -51,11 +49,14 @@ html {
 }
 
 body {
+  display: flex;
+  flex-direction: column;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif, Apple Color Emoji, Segoe UI Emoji;
   min-height: 100vh;
 }
 
 main {
-  flex: 1;
+  flex: 1 0 auto;
+  width: 100%;
 }
 </style>

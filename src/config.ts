@@ -48,6 +48,7 @@ export const MIRRORZ_HELP: Record<string, string> = {
   cran: "CRAN",
   CRAN: "CRAN",
   "crates.io": "crates.io-index",
+  "crates.io-index": "crates.io-index",
   ctan: "CTAN",
   CTAN: "CTAN",
   cygwin: "cygwin",
@@ -106,7 +107,6 @@ export const MIRRORZ_HELP: Record<string, string> = {
   "ubuntu-ports": "ubuntu-ports",
   voidlinux: "voidlinux",
   // Git repos
-  "git/crates.io-index": "crates.io-index.git",
   "git/linux.git": "linux.git",
   "git/llvm-project.git": "llvm-project.git",
   "git/ohmyzsh.git": "ohmyzsh.git",

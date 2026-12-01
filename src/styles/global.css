@@ -113,24 +113,23 @@ a:focus-visible {
   color: var(--color-warning);
 }
 
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 .container {
   width: 100%;
-  max-width: 65em;
+  max-width: 112rem;
   margin: 0 auto;
-  padding-left: 1rem;
-  padding-right: 1rem;
-}
-
-@media (min-width: 75em) {
-  .container {
-    max-width: 75em;
-  }
-}
-
-@media (min-width: 88em) {
-  .container {
-    max-width: 88em;
-  }
+  padding-inline: clamp(1rem, 4vw, 3rem);
 }
 
 .panel, .subpanel {
@@ -144,7 +143,7 @@ a:focus-visible {
   gap: 2rem;
 }
 .panel {
-  padding: 1rem;
+  padding: 0;
 }
 
 .text-title {

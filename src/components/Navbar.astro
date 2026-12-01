@@ -1,28 +1,104 @@
 ---
 import imgSjtugRocket from "@/assets/sjtug_rocket.svg";
 import imgSjtugText from "@/assets/sjtug_text.svg";
+
+const pathname = Astro.url.pathname;
+const navItems = [
+  { label: "镜像列表", href: "/", active: pathname === "/" },
+  {
+    label: "帮助文档",
+    href: "/docs",
+    active: pathname === "/docs" || pathname.startsWith("/docs/"),
+  },
+  {
+    label: "新闻",
+    href: "/news",
+    active: pathname === "/news" || pathname.startsWith("/news/"),
+  },
+];
 ---
 
-<header class="container">
-  <a class="brand" href="/">
-    <span class="logo">
-      <img class="logo-rocket" src={imgSjtugRocket.src} alt="SJTUG Logo" /><!--
-   --><img class="logo-text" src={imgSjtugText.src} alt="SJTUG" />
-    </span><!--
- --><span class="logo-title">软件源镜像服务</span>
-  </a>
+<header class="site-header">
+  <div class="container navbar">
+    <a class="brand" href="/">
+      <span class="logo">
+        <img class="logo-rocket" src={imgSjtugRocket.src} alt="SJTUG Logo" /><!--
+        --><img class="logo-text" src={imgSjtugText.src} alt="SJTUG" />
+      </span><!--
+      --><span class="logo-title">软件源镜像服务</span>
+    </a>
+    <nav class="nav-links" aria-label="主导航">
+      {navItems.map((item) => (
+        <a
+          class:list={["nav-link", { active: item.active }]}
+          href={item.href}
+          aria-current={item.active ? "page" : undefined}
+        >
+          {item.label}
+        </a>
+      ))}
+    </nav>
+  </div>
 </header>
 
 <style>
-header {
-  padding-top: 1rem;
-  padding-bottom: 1rem;
+.site-header {
+  border-bottom: 1px solid var(--color-border);
+}
+
+.navbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.75rem 1.25rem;
+  padding-top: 0.85rem;
+  padding-bottom: 0.85rem;
 }
 
 .brand {
   color: inherit;
-  display: inline-block;
-  text-align: center;
+  display: inline-flex;
+  align-items: center;
+}
+
+.brand:hover {
+  text-decoration: none;
+}
+
+.nav-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+@media (min-width: 36em) {
+  .nav-links {
+    padding-left: 1.25rem;
+    border-left: 1px solid var(--color-border);
+  }
+}
+
+.nav-link {
+  padding: 0.35rem 0.75rem;
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-md);
+  font-weight: 500;
+  color: var(--color-secondary-text);
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.nav-link:hover {
+  text-decoration: none;
+  color: var(--color-text);
+  background-color: var(--color-hover-bg);
+}
+
+.nav-link.active {
+  color: var(--color-yellow-text);
+  background-color: var(--color-yellow-light-hover);
+  font-weight: 700;
 }
 
 .logo {

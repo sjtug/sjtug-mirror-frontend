@@ -1,5 +1,6 @@
 import Parser from "rss-parser";
 import { HELP_SERVER, NEWS_SERVER } from "@/config";
+import { getLocalDocHref } from "@/lib/docs";
 import type { Article } from "@/types";
 
 const cache = new Map<
@@ -75,15 +76,14 @@ export const getHelp = async () =>
 
 export const articlesFromHelps = (helps: Parser.Output<unknown>): Article[] =>
   helps.items
-    .sort(({ title: title1 }, { title: title2 }) => {
-      if (title1 === undefined || title2 === undefined) {
-        return 0;
-      }
-      return title1.localeCompare(title2);
-    })
-    .map((item: Parser.Item) => ({
-      name: item.title ?? "",
-      href: `/docs/${item.title}`,
+    .filter((item): item is Parser.Item & { title: string } => Boolean(item.title))
+    .sort(({ title: title1 }, { title: title2 }) =>
+      title1.localeCompare(title2, undefined, { sensitivity: "base" }),
+    )
+    .map((item) => ({
+      name: item.title,
+      href: getLocalDocHref(item.title),
+      external: false,
     }));
 
 export type ArticleMap = Record<string, string>;

@@ -2,33 +2,113 @@
   padding: 0;
 }
 
+.docs-search-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.docs-search-icon {
+  position: absolute;
+  inset-inline-start: 0.625rem;
+  display: inline-flex;
+  align-items: center;
+  pointer-events: none;
+}
+
+.docs-search-icon svg {
+  width: 16px;
+  height: 16px;
+  stroke: var(--color-gray-6);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+
+.docs-search-input {
+  -webkit-tap-highlight-color: transparent;
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 2.25rem;
+  padding-inline-start: 2.125rem;
+  padding-inline-end: 0.75rem;
+  padding-block: 0;
+  font-family: inherit;
+  font-size: var(--font-size-sm);
+  line-height: 2.125rem;
+  color: var(--color-text);
+  background-color: var(--color-dark-6);
+  border: 0.0625rem solid var(--color-gray-4);
+  border-radius: var(--radius-sm);
+  transition: border-color 0.1s ease;
+}
+
+.docs-search-input::placeholder {
+  color: var(--color-placeholder);
+}
+
+.docs-search-input:focus {
+  outline: none;
+  border-color: var(--color-primary-filled);
+  box-shadow: var(--shadow-sm);
+}
+
 .docs-nav-list {
   margin: 0.7rem 0 0;
-  padding: 0;
+  padding: 0 0.5rem 0 0;
   list-style: none;
   max-height: 70vh;
   overflow: auto;
+  scrollbar-gutter: stable;
 }
 
 .docs-nav-list li {
   margin: 0;
 }
 
+.docs-nav-empty {
+  margin: 0.75rem 0.5rem 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-secondary-text);
+}
+
 .docs-link {
-  display: block;
-  font-size: var(--font-size-md);
-  padding: 0.45rem 0.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: var(--font-size-sm);
+  padding: 0.4rem 0.85rem 0.4rem 0.6rem;
   border-radius: var(--radius-sm);
   overflow-wrap: anywhere;
 }
 
 .docs-link:hover {
+  text-decoration: none;
   background: color-mix(in srgb, var(--color-yellow-text) 18%, transparent);
+}
+
+.docs-link.external:hover {
+  background: color-mix(in srgb, var(--color-blue-text) 14%, transparent);
 }
 
 .docs-link.active {
   background: color-mix(in srgb, var(--color-yellow-text) 28%, transparent);
   font-weight: 700;
+}
+
+.docs-link-name {
+  min-width: 0;
+}
+
+.docs-mirrorz-icon {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  display: block;
 }
 
 .docs-mobile-toggle {
@@ -38,9 +118,15 @@
   color: inherit;
   padding: 0.45rem 0.9rem;
   box-shadow: var(--shadow-md);
+  cursor: pointer;
 }
 
 .docs-mobile-panel {
   margin-top: 0.5rem;
   width: min(24rem, 100%);
+  padding: 0.75rem;
+  border-radius: var(--radius-md);
+  background: var(--color-body);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-md);
 }

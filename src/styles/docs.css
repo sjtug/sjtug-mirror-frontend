@@ -1,5 +1,5 @@
 .docs-content {
-  --docs-anchor: #1565c0;
+  --docs-anchor: var(--color-blue-text);
 }
 
 .docs-content a {
@@ -28,4 +28,54 @@
   border-radius: 0.2rem;
   padding: 0.2em 0;
   overflow-wrap: break-word;
+}
+
+.docs-placeholder {
+  padding: 2rem 0.5rem;
+  color: var(--color-secondary-text);
+}
+
+.docs-placeholder-title {
+  margin: 0 0 0.5rem;
+  font-size: var(--font-size-xl);
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.docs-placeholder p {
+  margin: 0.35rem 0;
+  font-size: var(--font-size-md);
+  line-height: var(--line-height-md);
+}
+
+.docs-placeholder a {
+  color: var(--color-blue-text);
+}
+
+.docs-inline-mirrorz {
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.15em;
+}
+
+.docs-not-found {
+  padding: 1.25rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-dark-6);
+}
+
+.docs-not-found p {
+  margin: 0 0 0.75rem;
+}
+
+.docs-not-found-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.docs-not-found-actions a {
+  color: var(--color-blue-text);
+  font-weight: 500;
 }

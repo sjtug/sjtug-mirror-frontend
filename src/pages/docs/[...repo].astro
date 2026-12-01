@@ -1,40 +1,126 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
+import imgMirrorz from "@/assets/mirrorz.svg";
 import DocNav from "@/components/DocNav";
+import ExternalLink from "@/components/ExternalLink.astro";
+import { CURRENT_SITE, MIRRORZ_HELP_URL } from "@/config";
+import type { SiteName } from "@/config";
+import {
+  buildAllDocArticles,
+  getLocalDocHref,
+  normalizeRepoParam,
+  resolveMirrorzHelpUrl,
+} from "@/lib/docs";
+import { getMergedLugRepos } from "@/lib/lugStatus";
 import { articlesFromHelps, getHelp } from "@/lib/serverData";
 import type { Article } from "@/types";
 import "@/styles/docs.css";
 
-const repoParam = Astro.params.repo ?? "";
-const repo = decodeURIComponent(repoParam);
+const repo = normalizeRepoParam(Astro.params.repo ?? "");
 
-let articles: Article[] = [];
+let localArticles: Article[] = [];
+let helpItems: Awaited<ReturnType<typeof getHelp>>["items"] = [];
+let repoServerMap: Record<string, SiteName> = {};
 let errorMessage: string | undefined;
-let content = "";
 
-try {
-  const helps = await getHelp();
-  articles = articlesFromHelps(helps);
-  const help = helps.items.find((item) => item.title === repo);
-  content = help?.content ?? "";
-} catch (error) {
+const [helpResult, lugResult] = await Promise.allSettled([
+  getHelp(),
+  getMergedLugRepos(),
+]);
+
+if (lugResult.status === "fulfilled") {
+  repoServerMap = Object.fromEntries(
+    lugResult.value.map(([name, info]) => [name, info.server]),
+  );
+} else {
+  console.error("Failed to fetch lug status for docs page", lugResult.reason);
+}
+
+if (helpResult.status === "fulfilled") {
+  helpItems = helpResult.value.items;
+  localArticles = articlesFromHelps(helpResult.value);
+} else {
+  const error = helpResult.reason;
   errorMessage = error instanceof Error ? error.message : String(error);
   console.error("Failed to fetch help feed for docs page", error);
 }
+
+const allArticles = buildAllDocArticles(localArticles, repoServerMap);
+
+let content = "";
+let notFound = false;
+let redirectTarget: string | undefined;
+
+if (repo) {
+  const exactHelp = helpItems.find((item) => item.title === repo);
+  if (exactHelp) {
+    content = exactHelp.content ?? "";
+  } else {
+    const caseInsensitiveHelp = helpItems.find(
+      (item) => item.title?.toLowerCase() === repo.toLowerCase(),
+    );
+    if (caseInsensitiveHelp?.title) {
+      redirectTarget = getLocalDocHref(caseInsensitiveHelp.title);
+    } else {
+      const mirrorzUrl = resolveMirrorzHelpUrl(repo, repoServerMap);
+      if (mirrorzUrl) {
+        redirectTarget = mirrorzUrl;
+      } else if (!errorMessage) {
+        notFound = true;
+        Astro.response.status = 404;
+      }
+    }
+  }
+}
+
+if (redirectTarget) {
+  return Astro.redirect(redirectTarget, 302);
+}
+
+const isIndex = repo === "";
+const pageTitle = isIndex
+  ? "帮助文档 - 软件源镜像服务"
+  : notFound
+    ? "未找到文档 - 软件源镜像服务文档"
+    : `${repo} - 软件源镜像服务文档`;
+const mirrorzIndexUrl = `${MIRRORZ_HELP_URL}?mirror=SJTUG-${CURRENT_SITE}`;
 ---
 
-<BaseLayout title={`${repo} - 软件源镜像服务文档`}>
+<BaseLayout title={pageTitle}>
   <div class="container docs-layout">
     <aside class="docs-sidebar">
-      <DocNav articles={articles} currentRepo={repo} mode="desktop" client:load />
+      <DocNav articles={allArticles} currentRepo={repo} mode="desktop" client:load />
     </aside>
     <section class="docs-main">
       <div class="docs-mobile">
-        <DocNav articles={articles} currentRepo={repo} mode="mobile" client:load />
+        <DocNav articles={allArticles} currentRepo={repo} mode="mobile" client:load />
       </div>
       {
-        errorMessage ? (
+        isIndex ? (
+          <div class="docs-placeholder">
+            <h1 class="sr-only">帮助文档</h1>
+            <p class="docs-placeholder-title">请从目录中选择镜像仓库</p>
+            <p>
+              可在左侧目录搜索并打开对应软件源的使用文档。带有{" "}
+              <img class="docs-inline-mirrorz" src={imgMirrorz.src} width="16" height="16" alt="MirrorZ" />{" "}
+              标记的条目将跳转至{" "}
+              <ExternalLink href={mirrorzIndexUrl}>MirrorZ Help</ExternalLink>
+              （自动匹配对应的 SJTUG 镜像节点）。
+            </p>
+            {errorMessage && <p class="error">本站文档列表加载失败：{errorMessage}</p>}
+          </div>
+        ) : errorMessage ? (
           <p class="error">加载失败：{errorMessage}</p>
+        ) : notFound ? (
+          <div class="docs-not-found">
+            <h1>未找到文档</h1>
+            <p>
+              未找到 <code>{repo}</code> 的帮助文档。请从左侧目录搜索并选择其他镜像仓库。
+            </p>
+            <div class="docs-not-found-actions">
+              <a href="/">返回镜像列表</a>
+            </div>
+          </div>
         ) : (
           <>
             <h1>{repo}</h1>
@@ -49,14 +135,14 @@ try {
 <style>
 .docs-layout {
   display: grid;
-  gap: 1rem;
-  margin-top: 1rem;
+  gap: 1.5rem;
+  margin-top: 1.5rem;
   margin-bottom: 2.5rem;
 }
 
 @media (min-width: 62em) {
   .docs-layout {
-    grid-template-columns: minmax(10rem, 2fr) minmax(0, 10fr);
+    grid-template-columns: minmax(12rem, 2.5fr) minmax(0, 9.5fr);
   }
 }
 
@@ -79,7 +165,8 @@ try {
   top: 0.75rem;
   z-index: 8;
   display: flex;
-  justify-content: flex-end;
+  flex-direction: column;
+  align-items: flex-end;
   margin-bottom: 0.5rem;
 }
 
@@ -90,8 +177,8 @@ try {
 }
 
 .docs-main h1 {
-  margin: 0.5rem 0 1rem;
-  font-size: clamp(1.8rem, 4vw, 2.75rem);
-  font-weight: 300;
+  margin: 0 0 1rem;
+  font-size: clamp(1.8rem, 4vw, 2.5rem);
+  font-weight: 600;
 }
 </style>

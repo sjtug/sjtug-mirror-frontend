@@ -23,8 +23,12 @@ export const getLocalDocHref = (repo: string): string =>
 
 export const buildMirrorzHelpUrl = (
   slug: string,
-  server?: SiteName,
-): string => `${MIRRORZ_HELP_URL}${slug}/?mirror=SJTUG-${server ?? CURRENT_SITE}`;
+  server: SiteName = CURRENT_SITE,
+): string => {
+  // FTP-backed mirrors are published under Siyuan, not a separate MirrorZ site.
+  const mirror = server === "FTP" ? "Siyuan" : server;
+  return `${MIRRORZ_HELP_URL}${slug ? `${slug}/` : ""}?mirror=SJTUG-${mirror}`;
+};
 
 export const getMirrorzHelpUrl = (
   repo: string,
@@ -54,7 +58,7 @@ const findServerForSlug = (
 
 /**
  * Resolves a repo name or MirrorZ slug (from `/docs/<repo>`) to its MirrorZ Help URL,
- * matching the server (`Siyuan` / `Zhiyuan`) shown in the mirror table whenever known.
+ * matching the publishing site for the repository whenever known.
  */
 export const resolveMirrorzHelpUrl = (
   repo: string,

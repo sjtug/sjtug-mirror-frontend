@@ -1,4 +1,4 @@
-import { FTP_SUMMARY_URL, LUG_SERVERS } from "@/config";
+import { CURRENT_SITE, FTP_SUMMARY_URL, LUG_SERVERS } from "@/config";
 import type { SiteName } from "@/config";
 import { jsonFetcher } from "@/lib/fetch";
 import type { LugReport, Repo } from "@/types";
@@ -116,10 +116,10 @@ const resolveFtpStatus = (
   };
 };
 
-export const getMergedLugRepos = async (): Promise<RepoEntry[]> => {
-  const now = Date.now();
-  if (cache.expiresAt > now) {
-    return cache.repos;
+const loadRepos = async (): Promise<RepoEntry[]> => {
+  // FTP serves its own catalog, not the combined Siyuan/Zhiyuan routes.
+  if (CURRENT_SITE === "FTP") {
+    return fetchLugReport("FTP", FTP_SUMMARY_URL);
   }
 
   const [settled, ftpResult] = await Promise.all([
@@ -152,7 +152,16 @@ export const getMergedLugRepos = async (): Promise<RepoEntry[]> => {
     merged.set(name, previous ? chooseRepo(previous, repo) : repo);
   }
 
-  const repos = [...merged.entries()].sort(([a], [b]) => a.localeCompare(b));
+  return [...merged.entries()];
+};
+
+export const getMergedLugRepos = async (): Promise<RepoEntry[]> => {
+  const now = Date.now();
+  if (cache.expiresAt > now) {
+    return cache.repos;
+  }
+
+  const repos = (await loadRepos()).sort(([a], [b]) => a.localeCompare(b));
   cache.expiresAt = now + 30_000;
   cache.repos = repos;
   return repos;

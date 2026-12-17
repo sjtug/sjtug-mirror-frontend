@@ -3,10 +3,10 @@ import BaseLayout from "@/layouts/BaseLayout.astro";
 import imgMirrorz from "@/assets/mirrorz.svg";
 import DocNav from "@/components/DocNav";
 import ExternalLink from "@/components/ExternalLink.astro";
-import { CURRENT_SITE, MIRRORZ_HELP_URL } from "@/config";
 import type { SiteName } from "@/config";
 import {
   buildAllDocArticles,
+  buildMirrorzHelpUrl,
   getLocalDocHref,
   normalizeRepoParam,
   resolveMirrorzHelpUrl,
@@ -83,7 +83,7 @@ const pageTitle = isIndex
   : notFound
     ? "未找到文档 - 软件源镜像服务文档"
     : `${repo} - 软件源镜像服务文档`;
-const mirrorzIndexUrl = `${MIRRORZ_HELP_URL}?mirror=SJTUG-${CURRENT_SITE}`;
+const mirrorzIndexUrl = buildMirrorzHelpUrl("");
 ---
 
 <BaseLayout title={pageTitle}>

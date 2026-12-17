@@ -1,17 +1,15 @@
-export type SiteName = "Siyuan" | "Zhiyuan";
-
-const SITE_NAMES: SiteName[] = ["Siyuan", "Zhiyuan"];
+const SITE_NAMES = ["Siyuan", "Zhiyuan", "FTP"] as const;
+export type SiteName = (typeof SITE_NAMES)[number];
 
 export const CURRENT_SITE: SiteName =
-  SITE_NAMES.includes(import.meta.env.PUBLIC_SITE_NAME as SiteName)
-    ? (import.meta.env.PUBLIC_SITE_NAME as SiteName)
-    : "Siyuan";
+  SITE_NAMES.find((name) => name === import.meta.env.PUBLIC_SITE_NAME) ?? "Siyuan";
 
 export interface LugServer {
   name: SiteName;
   url: string;
 }
 
+// Only these sites share a unified repository namespace.
 export const LUG_SERVERS: LugServer[] = [
   { name: "Siyuan", url: "https://mirror.sjtu.edu.cn/lug/v1/manager/summary" },
   {

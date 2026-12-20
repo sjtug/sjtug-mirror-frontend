@@ -11,27 +11,27 @@
     "lint": "eslint src --ext .ts,.tsx,.astro"
   },
   "dependencies": {
-    "@astrojs/node": "^11.1.4",
-    "@astrojs/solid-js": "^7.0.2",
-    "astro": "^7.2.9",
+    "@astrojs/node": "^11.2.1",
+    "@astrojs/solid-js": "^7.1.6",
+    "astro": "^7.5.2",
     "rss-parser": "^3.13.0",
-    "solid-js": "^1.9.15",
-    "timeago.js": "^4.0.2"
+    "solid-js": "^1.9.21",
+    "timeago.js": "^4.3.1"
   },
   "devDependencies": {
-    "@astrojs/check": "^0.9.10",
-    "@eslint/eslintrc": "^3.3.6",
+    "@astrojs/check": "^0.9.12",
+    "@eslint/eslintrc": "^3.3.7",
     "@eslint/js": "^10.0.1",
-    "@types/node": "^24.13.3",
-    "@typescript-eslint/eslint-plugin": "^8.68.0",
-    "@typescript-eslint/parser": "^8.68.0",
+    "@types/node": "^24.19.5",
+    "@typescript-eslint/eslint-plugin": "^8.76.0",
+    "@typescript-eslint/parser": "^8.76.0",
     "astro-eslint-parser": "^1.4.0",
-    "eslint": "^10.9.1",
+    "eslint": "^10.17.0",
     "eslint-plugin-astro": "^1.7.0",
-    "postcss": "^8.5.26",
-    "postcss-custom-properties": "^15.0.1",
+    "postcss": "^8.5.35",
+    "postcss-custom-properties": "^15.0.5",
     "postcss-simple-vars": "^7.0.1",
     "typescript": "^5.9.3",
-    "typescript-eslint": "^8.68.0"
+    "typescript-eslint": "^8.76.0"
   }
 }

@@ -1,6 +1,6 @@
 ---
 import imgSjtug from "@/assets/sjtug.svg";
-import { CURRENT_SITE } from "@/config";
+import { CURRENT_SITE, SITES } from "@/config";
 ---
 
 <footer>
@@ -8,7 +8,7 @@ import { CURRENT_SITE } from "@/config";
     <section class="footer-brand">
       <img src={imgSjtug.src} alt="SJTUG Logo" loading="lazy" />
       <div>
-        <p><strong>SJTUG {CURRENT_SITE} Mirror</strong></p>
+        <p><strong>{SITES[CURRENT_SITE].abbr} Mirror</strong></p>
         <p>由 上海交通大学 Linux 用户组 (SJTUG) 维护</p>
         <p>沪交 ICP 备 20180085</p>
       </div>

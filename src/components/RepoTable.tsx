@@ -1,8 +1,8 @@
 import { For, Show, createMemo, createSignal, onCleanup, onMount } from "solid-js";
 import { format, type TDate } from "timeago.js";
-import { HIDDEN } from "@/config";
-import { getMirrorzHelpUrl } from "@/lib/docs";
+import { resolveMirrorzHelpUrl } from "@/lib/docs";
 import { jsonFetcher } from "@/lib/fetch";
+import { getRepoHref } from "@/lib/repoUrl";
 import type { ArticleMap } from "@/lib/serverData";
 import type { Repo, RepoSummary, WorkerOutcome } from "@/types";
 import { CheckIcon, CloseIcon, HelpCircleIcon, SearchIcon, SpinnerIcon } from "@/components/icons";
@@ -14,12 +14,16 @@ enum RepoStatus {
   LOADING,
   RETRYING,
   FAILURE,
+  UNAVAILABLE,
 }
 
 const isRepoSyncing = (repo: Repo): boolean =>
   repo.State === "running" || repo.State === "stopping" || !repo.Idle;
 
 const deriveRepoStatus = (repo: Repo): RepoStatus => {
+  if (repo.State === "unavailable") {
+    return RepoStatus.UNAVAILABLE;
+  }
   if (isRepoSyncing(repo)) {
     return RepoStatus.LOADING;
   }
@@ -97,12 +101,15 @@ const statusMeta = (status: RepoStatus): { text: string; className: string } => 
       return { text: "等待重试", className: "retrying" };
     case RepoStatus.FAILURE:
       return { text: "同步失败", className: "failure" };
-    default:
-      return { text: "未知", className: "failure" };
+    case RepoStatus.UNAVAILABLE:
+      return { text: "状态未知", className: "unavailable" };
   }
 };
 
 const StatusIcon = (props: { status: RepoStatus }) => {
+  if (props.status === RepoStatus.UNAVAILABLE) {
+    return <HelpCircleIcon class="status-icon" />;
+  }
   if (props.status === RepoStatus.LOADING) {
     return <SpinnerIcon class="status-icon loading" />;
   }
@@ -119,9 +126,6 @@ interface LugSummaryApiResponse {
   repos?: RepoSummary[];
   error?: string;
 }
-
-const filterRepos = (repos: [string, Repo][]) =>
-  repos.filter(([name]) => !name.startsWith(".") && !HIDDEN.includes(name));
 
 interface RepoTableProps {
   articleMap: ArticleMap;
@@ -153,7 +157,7 @@ const RepoTable = (props: RepoTableProps) => {
         const { name, ...repo } = item;
         return [name, repo] as [string, Repo];
       });
-      setRepos(filterRepos(entries));
+      setRepos(entries);
       setLastFetch(Date.now());
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : String(cause));
@@ -174,6 +178,10 @@ const RepoTable = (props: RepoTableProps) => {
     document.addEventListener("keydown", handler);
     onCleanup(() => document.removeEventListener("keydown", handler));
   });
+
+  const repoServerMap = createMemo(() =>
+    Object.fromEntries(repos().map(([name, repo]) => [name, repo.server])),
+  );
 
   const filteredRepos = createMemo(() => {
     const keyword = search().trim().toLowerCase();
@@ -259,7 +267,7 @@ const RepoTable = (props: RepoTableProps) => {
                   ? "未知"
                   : format(parsedDate, "zh_CN", { relativeDate: lastFetch() });
                 const helpHref = props.articleMap[name];
-                const mirrorzHref = getMirrorzHelpUrl(name, repo.server);
+                const mirrorzHref = resolveMirrorzHelpUrl(name, repoServerMap());
 
                 return (
                   <tr
@@ -270,7 +278,7 @@ const RepoTable = (props: RepoTableProps) => {
                   >
                     <td class="name">
                       <div>
-                        <a href={name}>{name}</a>
+                        <a href={getRepoHref(name, repo.server)}>{name}</a>
                         <span class="inline-links">
                           <Show when={helpHref}>
                             {(href) => (

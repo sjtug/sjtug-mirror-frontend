@@ -11,7 +11,7 @@ import {
   normalizeRepoParam,
   resolveMirrorzHelpUrl,
 } from "@/lib/docs";
-import { getMergedLugRepos } from "@/lib/lugStatus";
+import { getRepoOwners } from "@/lib/lugStatus";
 import { articlesFromHelps, getHelp } from "@/lib/serverData";
 import type { Article } from "@/types";
 import "@/styles/docs.css";
@@ -23,17 +23,12 @@ let helpItems: Awaited<ReturnType<typeof getHelp>>["items"] = [];
 let repoServerMap: Record<string, SiteName> = {};
 let errorMessage: string | undefined;
 
-const [helpResult, lugResult] = await Promise.allSettled([
-  getHelp(),
-  getMergedLugRepos(),
-]);
+const [helpResult, owners] = await Promise.allSettled([getHelp(), getRepoOwners()]);
 
-if (lugResult.status === "fulfilled") {
-  repoServerMap = Object.fromEntries(
-    lugResult.value.map(([name, info]) => [name, info.server]),
-  );
+if (owners.status === "fulfilled") {
+  repoServerMap = owners.value;
 } else {
-  console.error("Failed to fetch lug status for docs page", lugResult.reason);
+  console.error("Failed to resolve documentation owners", owners.reason);
 }
 
 if (helpResult.status === "fulfilled") {

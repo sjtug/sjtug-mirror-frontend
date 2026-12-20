@@ -6,7 +6,7 @@ export interface Article {
 
 import type { SiteName } from "@/config";
 
-export type WorkerState = "idle" | "running" | "queued" | "retrying" | "stopping";
+export type WorkerState = "idle" | "running" | "queued" | "retrying" | "stopping" | "unavailable";
 
 export type WorkerOutcome = "success" | "fail" | "timeout" | "canceled" | "unknown";
 

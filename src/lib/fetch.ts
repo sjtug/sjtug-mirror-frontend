@@ -1,5 +1,5 @@
-export const jsonFetcher = async <T,>(url: string): Promise<T> => {
-  const response = await fetch(url);
+export const jsonFetcher = async <T,>(url: string, init?: RequestInit): Promise<T> => {
+  const response = await fetch(url, init);
   if (!response.ok) {
     throw new Error(await response.text());
   }

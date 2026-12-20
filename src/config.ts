@@ -1,25 +1,21 @@
-const SITE_NAMES = ["Siyuan", "Zhiyuan", "FTP"] as const;
-export type SiteName = (typeof SITE_NAMES)[number];
+export const SITES = {
+  Siyuan: {
+    origin: "https://mirror.sjtu.edu.cn",
+    abbr: "SJTUG - Siyuan",
+    helpId: "SJTUG-Siyuan",
+  },
+  Zhiyuan: {
+    origin: "https://mirrors.sjtug.sjtu.edu.cn",
+    abbr: "SJTUG - Zhiyuan",
+    helpId: "SJTUG-Zhiyuan",
+  },
+  FTP: { origin: "https://ftp.sjtu.edu.cn", abbr: "SJTU FTP", helpId: "SJTU-FTP" },
+} as const;
+export type SiteName = keyof typeof SITES;
+export const SITE_NAMES = Object.keys(SITES) as SiteName[];
 
 export const CURRENT_SITE: SiteName =
   SITE_NAMES.find((name) => name === import.meta.env.PUBLIC_SITE_NAME) ?? "Siyuan";
-
-export interface LugServer {
-  name: SiteName;
-  url: string;
-}
-
-// Only these sites share a unified repository namespace.
-export const LUG_SERVERS: LugServer[] = [
-  { name: "Siyuan", url: "https://mirror.sjtu.edu.cn/lug/v1/manager/summary" },
-  {
-    name: "Zhiyuan",
-    url: "https://mirrors.sjtug.sjtu.edu.cn/lug/v1/manager/summary",
-  },
-];
-
-export const FTP_SUMMARY_URL =
-  "https://ftp.sjtu.edu.cn/sisyphus/v1/manager/summary";
 
 export const HIDDEN = ["sjtug-internal"];
 
@@ -67,7 +63,7 @@ export const MIRRORZ_HELP: Record<string, string> = {
   "fedora/linux": "fedora",
   "fedora-ostree": "fedora-ostree",
   flathub: "flathub",
-  flutter_infra: "flutter_infra",
+  flutter_infra: "flutter",
   "git/flutter-sdk.git": "flutter-sdk.git",
   gentoo: "gentoo",
   ghcup: "ghcup",
@@ -113,6 +109,7 @@ export const MIRRORZ_HELP: Record<string, string> = {
   scientific: "scientificlinux",
   termux: "termux",
   ubuntu: "ubuntu",
+  "ubuntu-cd": "ubuntu-releases",
   "ubuntu-cdimage": "ubuntu-cdimage",
   "ubuntu-cloud-images": "ubuntu-cloud-images",
   "ubuntu-ports": "ubuntu-ports",

@@ -1,5 +1,6 @@
 ---
 import ExternalLink from "@/components/ExternalLink.astro";
+import { SITES } from "@/config";
 
 type Item = [string, string] | string;
 
@@ -19,9 +20,9 @@ const sections: Item[][] = [
     "SJTUG 共设三台服务器，思源服务器同步新镜像，致远服务器、FTP 维护现有镜像。请按照本站文档配置相关软件，以取得更好的使用体验。",
   ],
   [
-    ["思源 (Siyuan) 镜像服务器", "https://mirror.sjtu.edu.cn"],
-    ["致远 (Zhiyuan) 镜像服务器", "https://mirrors.sjtug.sjtu.edu.cn"],
-    ["SJTU FTP 镜像服务器", "https://ftp.sjtu.edu.cn"],
+    ["思源 (Siyuan) 镜像服务器", SITES.Siyuan.origin],
+    ["致远 (Zhiyuan) 镜像服务器", SITES.Zhiyuan.origin],
+    ["SJTU FTP 镜像服务器", SITES.FTP.origin],
   ],
   ["SJTUG 维护了一批开源项目。"],
   [

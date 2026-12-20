@@ -1,5 +1,6 @@
-import { CURRENT_SITE, MIRRORZ_HELP, MIRRORZ_HELP_URL } from "@/config";
+import { CURRENT_SITE, MIRRORZ_HELP, MIRRORZ_HELP_URL, SITES } from "@/config";
 import type { SiteName } from "@/config";
+import { encodeRepoPath } from "@/lib/repoUrl";
 import type { Article } from "@/types";
 
 export const normalizeRepoParam = (raw: string): string => {
@@ -12,41 +13,33 @@ export const normalizeRepoParam = (raw: string): string => {
   return decoded.replace(/^\/+|\/+$/g, "");
 };
 
-export const encodeRepoPath = (repo: string): string =>
-  repo
-    .split("/")
-    .map((segment) => encodeURIComponent(segment))
-    .join("/");
-
 export const getLocalDocHref = (repo: string): string =>
   `/docs/${encodeRepoPath(repo)}`;
 
 export const buildMirrorzHelpUrl = (
   slug: string,
-  server: SiteName = CURRENT_SITE,
-): string => {
-  // FTP-backed mirrors are published under Siyuan, not a separate MirrorZ site.
-  const mirror = server === "FTP" ? "Siyuan" : server;
-  return `${MIRRORZ_HELP_URL}${slug ? `${slug}/` : ""}?mirror=SJTUG-${mirror}`;
-};
-
-export const getMirrorzHelpUrl = (
-  repo: string,
   server?: SiteName,
-): string | undefined => {
-  const slug = MIRRORZ_HELP[repo];
-  if (!slug) {
-    return undefined;
-  }
-  return buildMirrorzHelpUrl(slug, server);
+): string => {
+  // Only preselect a site for the index or a known repository owner.
+  // MirrorZ rejects a mirror parameter for a site that lacks the repository.
+  const site = server ?? (slug ? undefined : CURRENT_SITE);
+  const url = slug ? `${MIRRORZ_HELP_URL}${slug}/` : MIRRORZ_HELP_URL;
+  return site ? `${url}?mirror=${SITES[site].helpId}` : url;
 };
 
 const findServerForSlug = (
   slug: string,
   repoServerMap?: Record<string, SiteName>,
+  repo: string = slug,
 ): SiteName | undefined => {
   if (!repoServerMap) {
     return undefined;
+  }
+  // An alias can live on a different host from the documented repository
+  // (e.g. crates.io packages vs. the crates.io-index sparse index).
+  const server = repoServerMap[slug] ?? repoServerMap[repo];
+  if (server) {
+    return server;
   }
   for (const [key, value] of Object.entries(MIRRORZ_HELP)) {
     if (value === slug && repoServerMap[key]) {
@@ -56,10 +49,7 @@ const findServerForSlug = (
   return undefined;
 };
 
-/**
- * Resolves a repo name or MirrorZ slug (from `/docs/<repo>`) to its MirrorZ Help URL,
- * matching the publishing site for the repository whenever known.
- */
+// Resolve both repository names and MirrorZ slugs using the publishing site.
 export const resolveMirrorzHelpUrl = (
   repo: string,
   repoServerMap?: Record<string, SiteName>,
@@ -70,16 +60,14 @@ export const resolveMirrorzHelpUrl = (
 
   const directSlug = MIRRORZ_HELP[repo];
   if (directSlug) {
-    const server =
-      repoServerMap?.[repo] ?? findServerForSlug(directSlug, repoServerMap);
+    const server = findServerForSlug(directSlug, repoServerMap, repo);
     return buildMirrorzHelpUrl(directSlug, server);
   }
 
   const lower = repo.toLowerCase();
   for (const [key, slug] of Object.entries(MIRRORZ_HELP)) {
     if (key.toLowerCase() === lower) {
-      const server =
-        repoServerMap?.[key] ?? findServerForSlug(slug, repoServerMap);
+      const server = findServerForSlug(slug, repoServerMap, key);
       return buildMirrorzHelpUrl(slug, server);
     }
   }
@@ -94,10 +82,7 @@ export const resolveMirrorzHelpUrl = (
   return undefined;
 };
 
-/**
- * Merges local SJTUG portal docs with MirrorZ Help docs into a single sorted list,
- * deduplicating legacy aliases that share the same MirrorZ slug as an active repo.
- */
+// Merge local and MirrorZ docs, preferring active names over legacy aliases.
 export const buildAllDocArticles = (
   localArticles: Article[],
   repoServerMap?: Record<string, SiteName>,
@@ -128,8 +113,7 @@ export const buildAllDocArticles = (
       if (localNames.has(key)) {
         continue;
       }
-      const server =
-        repoServerMap?.[key] ?? findServerForSlug(slug, repoServerMap);
+      const server = findServerForSlug(slug, repoServerMap, key);
       mirrorzArticles.push({
         name: key,
         href: buildMirrorzHelpUrl(slug, server),

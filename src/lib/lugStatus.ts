@@ -1,168 +1,92 @@
-import { CURRENT_SITE, FTP_SUMMARY_URL, LUG_SERVERS } from "@/config";
-import type { SiteName } from "@/config";
+import { readFileSync } from "node:fs";
+import { CURRENT_SITE, HIDDEN, SITE_NAMES, SITES, type SiteName } from "@/config";
 import { jsonFetcher } from "@/lib/fetch";
 import type { LugReport, Repo } from "@/types";
 
 type RepoEntry = [string, Repo];
-type RawWorkerStatus = Omit<Repo, "server">;
+type Owners = Record<string, SiteName>;
 
-const FTP_TARGET_RE = /^(?:\{scheme\}|https?):\/\/ftp\.sjtu\.edu\.cn\/(.+?)\/?$/i;
-
-const cache = {
-  expiresAt: 0,
-  repos: [] as RepoEntry[],
+// Generated alongside this site's Caddyfile from the same KDL catalogs. Never
+// let a failed status request or a peer's newer timestamp change ownership.
+const readOwners = (): Owners | undefined => {
+  const path = process.env.MIRROR_REPO_OWNERS_FILE;
+  if (!path) return undefined;
+  const data: unknown = JSON.parse(readFileSync(path, "utf8"));
+  if (!data || typeof data !== "object" || Array.isArray(data)) {
+    throw new Error("Expected a repository-to-site map");
+  }
+  return Object.fromEntries(
+    Object.entries(data).map(([name, id]) => {
+      const owner = SITE_NAMES.find((site) => site.toLowerCase() === id);
+      if (!owner) throw new Error(`Unknown mirror site for ${name}: ${id}`);
+      return [name, owner];
+    }),
+  );
 };
 
-const toPublicRepo = (item: RawWorkerStatus, server: SiteName): Repo => ({
-  Result: item.Result,
-  LastFinished: item.LastFinished,
-  Idle: item.Idle,
-  State: item.State,
-  LastOutcome: item.LastOutcome,
-  CurrentStartTime: item.CurrentStartTime,
-  LastAttemptFinished: item.LastAttemptFinished,
-  NextRetryAt: item.NextRetryAt,
-  RedirectTarget: item.RedirectTarget,
-  server,
-});
-
-const fetchLugReport = async (serverName: SiteName, url: string): Promise<RepoEntry[]> => {
-  const report = await jsonFetcher<LugReport>(url);
-  return Object.entries(report.WorkerStatus).map(([name, item]) => [
-    name,
-    toPublicRepo(item, serverName),
-  ]);
-};
-
-const extractFtpWorkerPath = (target?: string): string | null => {
-  if (!target) {
-    return null;
-  }
-  const match = FTP_TARGET_RE.exec(target.trim());
-  return match ? match[1] : null;
-};
-
-const isSyncing = (repo: Repo): boolean =>
-  repo.State === "running" || repo.State === "stopping" || !repo.Idle;
-
-const statusPriority = (repo: Repo): number => {
-  if (isSyncing(repo)) {
-    return 2;
-  }
-  if (repo.State === "retrying") {
-    return 3;
-  }
-  if (!repo.Result) {
-    return 4;
-  }
-  return 1;
-};
-
-const timestamp = (value?: string): number => {
-  if (!value) {
-    return 0;
-  }
-  const time = Date.parse(value);
-  return Number.isNaN(time) ? 0 : time;
-};
-
-const chooseRepo = (current: Repo, incoming: Repo): Repo => {
-  const currentPriority = statusPriority(current);
-  const incomingPriority = statusPriority(incoming);
-
-  if (incomingPriority > currentPriority) {
-    return incoming;
-  }
-  if (incomingPriority < currentPriority) {
-    return current;
-  }
-
-  return timestamp(incoming.LastFinished) >= timestamp(current.LastFinished)
-    ? incoming
-    : current;
-};
-
-const resolveFtpStatus = (
-  repo: Repo,
-  ftpWorkers: Record<string, RawWorkerStatus>,
-): Repo => {
-  const targetPath = extractFtpWorkerPath(repo.RedirectTarget);
-  if (!targetPath) {
-    return repo;
-  }
-
-  // Umbrella paths like `fedora` are external placeholders on mirror-ftp whose
-  // actual sync workers live at `fedora/linux`, `fedora/epel`, etc.
-  const childPrefix = `${targetPath}/`;
-  const childRepos = Object.entries(ftpWorkers)
-    .filter(([key]) => key.startsWith(childPrefix))
-    .map(([, item]): Repo => toPublicRepo(item, repo.server));
-  if (childRepos.length > 0) {
-    const aggregated = childRepos.reduce(chooseRepo);
-    return {
-      ...aggregated,
-      server: repo.server,
-      RedirectTarget: repo.RedirectTarget,
-    };
-  }
-
-  const direct = ftpWorkers[targetPath];
-  if (!direct) {
-    return repo;
-  }
-  return {
-    ...toPublicRepo(direct, repo.server),
-    RedirectTarget: repo.RedirectTarget,
-  };
-};
+const configuredOwners = readOwners();
+const cache = { expiresAt: 0, repos: [] as RepoEntry[] };
 
 const loadRepos = async (): Promise<RepoEntry[]> => {
-  // FTP serves its own catalog, not the combined Siyuan/Zhiyuan routes.
-  if (CURRENT_SITE === "FTP") {
-    return fetchLugReport("FTP", FTP_SUMMARY_URL);
+  const reports = new Map<SiteName, LugReport["WorkerStatus"]>();
+  const settled = await Promise.allSettled(
+    SITE_NAMES.map(async (site) => {
+      const report = await jsonFetcher<LugReport>(
+        `${SITES[site].origin}/sisyphus/v1/manager/summary`,
+        { signal: AbortSignal.timeout(5000) },
+      );
+      reports.set(site, report.WorkerStatus);
+    }),
+  );
+
+  // Standalone development has no generated file. Use real workers in stable
+  // local-first order, not the synthetic successes of old redirect entries.
+  const owners: Owners = configuredOwners ?? Object.create(null);
+  if (!configuredOwners) {
+    for (const site of new Set([CURRENT_SITE, ...SITE_NAMES])) {
+      for (const [name, worker] of Object.entries(reports.get(site) ?? {})) {
+        if (!worker.RedirectTarget && !name.startsWith(".") && !HIDDEN.includes(name)) {
+          owners[name] ??= site;
+        }
+      }
+    }
+    if (!Object.keys(owners).length) {
+      const failure = settled.find((item) => item.status === "rejected");
+      throw failure?.reason ?? new Error("Unable to fetch worker summaries");
+    }
   }
 
-  const [settled, ftpResult] = await Promise.all([
-    Promise.allSettled(
-      LUG_SERVERS.map((server) => fetchLugReport(server.name, server.url)),
-    ),
-    jsonFetcher<LugReport>(FTP_SUMMARY_URL)
-      .then((report) => report.WorkerStatus)
-      .catch(() => null),
-  ]);
-
-  const allEntries = settled
-    .filter(
-      (item): item is PromiseFulfilledResult<RepoEntry[]> =>
-        item.status === "fulfilled",
-    )
-    .flatMap((item) => item.value);
-
-  if (allEntries.length === 0) {
-    const firstError = settled.find(
-      (item): item is PromiseRejectedResult => item.status === "rejected",
-    );
-    throw firstError?.reason ?? new Error("Unable to fetch lug reports");
-  }
-
-  const merged = new Map<string, Repo>();
-  for (const [name, rawRepo] of allEntries) {
-    const repo = ftpResult ? resolveFtpStatus(rawRepo, ftpResult) : rawRepo;
-    const previous = merged.get(name);
-    merged.set(name, previous ? chooseRepo(previous, repo) : repo);
-  }
-
-  return [...merged.entries()];
+  return Object.entries(owners).map(([name, server]): RepoEntry => {
+    const item = reports.get(server)?.[name];
+    if (!item || item.RedirectTarget) {
+      return [name, { server, State: "unavailable", Result: false, Idle: true }];
+    }
+    return [
+      name,
+      {
+        server,
+        Result: item.Result,
+        LastFinished: item.LastFinished,
+        Idle: item.Idle,
+        State: item.State,
+        LastOutcome: item.LastOutcome,
+        CurrentStartTime: item.CurrentStartTime,
+        LastAttemptFinished: item.LastAttemptFinished,
+        NextRetryAt: item.NextRetryAt,
+      },
+    ];
+  });
 };
 
 export const getMergedLugRepos = async (): Promise<RepoEntry[]> => {
-  const now = Date.now();
-  if (cache.expiresAt > now) {
-    return cache.repos;
+  if (cache.expiresAt <= Date.now()) {
+    cache.repos = (await loadRepos()).sort(([a], [b]) => a.localeCompare(b));
+    cache.expiresAt = Date.now() + 30_000;
   }
-
-  const repos = (await loadRepos()).sort(([a], [b]) => a.localeCompare(b));
-  cache.expiresAt = now + 30_000;
-  cache.repos = repos;
-  return repos;
+  return cache.repos;
 };
+
+export const getRepoOwners = async (): Promise<Owners> =>
+  configuredOwners ?? Object.fromEntries(
+    (await getMergedLugRepos()).map(([name, repo]) => [name, repo.server]),
+  );
